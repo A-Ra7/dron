@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NEON RUSH — неоновая гонка дронов и открытый мир</title>
+  <meta name="description" content="NEON RUSH — неоновая гонка дронов: три трассы, открытый мир с энергоядрами, прокачка дрона, русская раскладка и соперники с разными характерами.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛸</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="shell">
+    <canvas id="scene" aria-label="Гоночная трасса для дронов"></canvas>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+
+    <header id="hud" class="hidden" aria-live="off">
+      <div class="hud-block hud-top-left">
+        <div class="mini-brand">NEON<span>RUSH</span></div>
+        <div class="hud-line"><span class="hud-label" id="hudModeLabel">КРУГ</span><b id="lapValue">1 / 2</b></div>
+      </div>
+
+      <div class="hud-block hud-timer">
+        <span class="hud-label" id="hudTimerLabel">ВРЕМЯ ГОНКИ</span>
+        <b id="raceTime">00:00.000</b>
+        <span id="lapTime" class="hud-sub">КРУГ 00:00.000</span>
+      </div>
+
+      <div class="hud-block hud-top-right">
+        <div class="position-wrap">
+          <b id="positionValue">1</b>
+          <span class="hud-label" id="hudPosLabel">МЕСТО</span>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimap" width="220" height="160"></canvas>
+          <span class="hud-label" id="minimapLabel">ТРАССА</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="speed-panel">
+          <div class="speed-readout"><b id="speedValue">0</b><span>КМ/Ч</span></div>
+          <div class="meter"><i id="speedFill"></i></div>
+        </div>
+
+        <div class="gate-panel" id="gatePanel">
+          <svg id="gateArrow" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M20 4 L35 32 L20 25 L5 32 Z" fill="currentColor"/>
+          </svg>
+          <div>
+            <span class="hud-label" id="gateLabel">СЛЕД. ВОРОТА</span>
+            <b id="gateDistance">— м</b>
+          </div>
+        </div>
+
+        <div class="boost-panel">
+          <div class="boost-title"><span class="hud-label">УСКОРЕНИЕ</span><b id="boostPct">100%</b></div>
+          <div class="meter boost-meter"><i id="boostFill"></i></div>
+          <span class="boost-hint">SHIFT</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="message" class="message"></div>
+    <div id="countdown" class="countdown"></div>
+    <div id="wrongway" class="wrongway hidden">НЕ ТУДА <span>РАЗВЕРНИСЬ</span></div>
+
+    <div id="overlay" class="overlay">
+      <section id="startScreen" class="screen start-screen">
+        <div class="start-grid">
+          <div class="hero">
+            <div class="eyebrow"><i></i> NEON DISTRICT <span>//</span> DRONE LEAGUE</div>
+            <h1><span class="title-white">NEON</span><span class="title-hot">RUSH</span></h1>
+            <p class="tagline">Неоновая гонка дронов и свободный полёт над городом. Выбирай трассу или открытый мир, прокачивай дрон и обыгрывай соперников — у каждого свой характер.</p>
+
+            <div id="modeSwitch" class="mode-switch" role="tablist" aria-label="Режим игры">
+              <button id="modeRaceBtn" class="mode-btn selected" type="button" role="tab" aria-selected="true" data-mode="race">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h11l-2.2 4L16 13H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+                <span><b>ГОНКА</b><small>2 круга · 3 соперника · кредиты</small></span>
+              </button>
+              <button id="modeWorldBtn" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="world">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>
+                <span><b>ОТКРЫТЫЙ МИР</b><small>свободный полёт · 14 энергоядер</small></span>
+              </button>
+            </div>
+
+            <div class="map-section">
+              <div class="section-head"><span id="mapSectionLabel">ВЫБОР ТРАССЫ</span><i></i></div>
+              <div id="mapCards" class="map-cards" role="tablist" aria-label="Трассы"></div>
+              <div class="map-detail">
+                <div class="map-detail-main">
+                  <div class="map-detail-top"><b id="mapName">—</b><span id="mapMeta" class="map-meta"></span></div>
+                  <p id="mapDesc" class="map-desc"></p>
+                </div>
+                <div id="rivalsPanel" class="rivals">
+                  <div class="rivals-head">СИЛА СОПЕРНИКОВ <span>НА ТРАССЕ</span></div>
+                  <div id="rivalBoard" class="rival-board"></div>
+                </div>
+                <div id="worldPanel" class="rivals world-panel hidden">
+                  <div class="rivals-head">ОТКРЫТЫЙ МИР <span>// ПРОГРЕСС</span></div>
+                  <div class="world-stats">
+                    <div><span>СОБРАНО ЯДЕР</span><b id="worldCoresValue">0 / 14</b></div>
+                    <div><span>НАГРАДА</span><b>25 КР / ЯДРО</b></div>
+                  </div>
+                  <div class="world-progress"><i id="worldProgressFill"></i></div>
+                  <p class="world-note" id="worldNote"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="start-row">
+              <button id="startBtn" class="cta" type="button">
+                <span id="startBtnLabel">ЗАПУСТИТЬ ГОНКУ</span><kbd>ENTER</kbd>
+              </button>
+              <div class="best-line">
+                <span id="bestLineLabel">ЛУЧШИЙ КРУГ НА ТРАССЕ</span>
+                <b id="bestLapValue">--:--.---</b>
+              </div>
+            </div>
+          </div>
+
+          <aside class="garage">
+            <div class="garage-head">
+              <div>
+                <div class="brief-head"><span>ГАРАЖ ДРОНА</span><i></i></div>
+                <h2>ПРОКАЧКА</h2>
+              </div>
+              <div class="credits" title="Кредиты за гонки и собранные ядра">
+                <span>КРЕДИТЫ</span>
+                <b id="creditsValue">0</b>
+              </div>
+            </div>
+            <div id="upgradeList" class="upgrade-list"></div>
+
+            <div id="controlsGrid" class="garage-controls"></div>
+            <p class="brief-note" id="garageNote">Пролетай через центр ворот: точное попадание заряжает ускоритель сильнее. В открытом мире ищи энергоядра — за них дают кредиты. Раскладку клавиатуры можно сменить в настройках.</p>
+            <div class="garage-actions">
+              <button id="soundBtn" class="ghost sound-btn" type="button">ЗВУК: ВКЛ</button>
+              <button id="settingsBtn" class="ghost settings-btn" type="button" aria-haspopup="dialog" aria-controls="settingsScreen">НАСТРОЙКИ</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="settingsScreen" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal settings-modal">
+          <div class="eyebrow"><i></i> СИСТЕМА <span>//</span> НАСТРОЙКИ</div>
+          <h2 id="settingsTitle">УПРАВЛЕНИЕ<br><span>И ЗВУК</span></h2>
+
+          <div class="setting-group">
+            <div class="setting-label">
+              <span>РАСКЛАДКА КЛАВИАТУРЫ</span>
+              <small>Меняет подписи и буквенные клавиши. Физические клавиши работают в любой раскладке.</small>
+            </div>
+            <div id="layoutOptions" class="layout-options" role="radiogroup" aria-label="Раскладка клавиатуры">
+              <button class="layout-opt" type="button" role="radio" aria-checked="false" data-layout="ru">
+                <b>РУССКАЯ</b><span>ЦФЫВ · К · Ь · З</span><small>поворот Ф/В · высота Ц/Ы</small>
+              </button>
+              <button class="layout-opt" type="button" role="radio" aria-checked="false" data-layout="en">
+                <b>АНГЛИЙСКАЯ</b><span>WASD · R · M · P</span><small>поворот A/D · высота W/S</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-preview" id="settingsPreview"></div>
+
+          <div class="setting-group setting-sound">
+            <div class="setting-label">
+              <span>ЗВУК</span>
+              <small>Громкость ×2: двигатель, форсаж, ворота, ядра и столкновения.</small>
+            </div>
+            <button id="settingsSoundBtn" class="ghost" type="button">ЗВУК: ВКЛ</button>
+          </div>
+
+          <div class="modal-actions">
+            <button id="settingsCloseBtn" class="cta" type="button"><span>ГОТОВО</span><kbd>ESC</kbd></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="pauseScreen" class="screen hidden">
+        <div class="modal">
+          <div class="eyebrow"><i></i> СИСТЕМА <span>//</span> ПАУЗА</div>
+          <h2>ДВИЖЕНИЕ<br><span>ОСТАНОВЛЕНО</span></h2>
+          <div class="modal-actions">
+            <button id="resumeBtn" class="cta" type="button"><span>ПРОДОЛЖИТЬ</span><kbd>ESC</kbd></button>
+            <button id="restartBtn" class="ghost" type="button">ЗАНОВО</button>
+            <button id="pauseMenuBtn" class="ghost" type="button">В МЕНЮ</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen hidden">
+        <div class="modal result-modal">
+          <div class="eyebrow"><i></i> ФИНИШ <span>//</span> <span id="resultMapName">ТРАССА</span></div>
+          <div class="result-head">
+            <div class="result-rank"><b id="resultRank">1</b><span>МЕСТО</span></div>
+            <div>
+              <h2 id="resultTitle">ЧИСТАЯ ПОБЕДА</h2>
+              <div id="recordBadge" class="record-badge hidden">НОВЫЙ РЕКОРД КРУГА</div>
+            </div>
+          </div>
+          <div class="result-stats">
+            <div><span>ВРЕМЯ</span><b id="resultTime">00:00.000</b></div>
+            <div><span>ЛУЧШИЙ КРУГ</span><b id="resultBestLap">00:00.000</b></div>
+            <div class="reward"><span>ЗАРАБОТАНО</span><b id="resultCredits">+0 КР</b><small id="resultCreditsNote">БАЛАНС 0</small></div>
+          </div>
+          <div id="standings" class="standings"></div>
+          <div class="modal-actions">
+            <button id="againBtn" class="cta" type="button"><span>ЕЩЁ РАЗ</span><kbd>ENTER</kbd></button>
+            <button id="menuBtn" class="ghost" type="button">В МЕНЮ</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-stick" id="touchStick"><i></i></div>
+      <div class="touch-actions">
+        <button id="touchBoost" type="button">BOOST</button>
+        <button id="touchBrake" type="button">BRAKE</button>
+      </div>
+    </div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
