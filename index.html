@@ -3,12 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NEON RUSH — неоновая гонка дронов и открытый мир</title>
-  <meta name="description" content="NEON RUSH — неоновая гонка дронов: три трассы, открытый мир с энергоядрами, прокачка дрона, русская раскладка и соперники с разными характерами.">
+  <title>NEON RUSH — неоновая гонка дронов</title>
+  <meta name="description" content="NEON RUSH — неоновая гонка дронов: три трассы, прокачка дрона и соперники с разными характерами.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛸</text></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="preload" class="preload">
+    <div class="preload-inner">
+      <div class="preload-brand"><span class="title-white">NEON</span><span class="title-hot">RUSH</span></div>
+      <div class="preload-bar"><i id="preloadFill"></i></div>
+      <div class="preload-status"><span id="preloadStatus">ЗАГРУЗКА СИСТЕМ</span><b id="preloadPct">0%</b></div>
+    </div>
+  </div>
   <main id="shell">
     <canvas id="scene" aria-label="Гоночная трасса для дронов"></canvas>
     <div id="vignette"></div>
@@ -59,6 +66,13 @@
           <span class="boost-hint">SHIFT</span>
         </div>
       </div>
+
+      <div id="simPanel" class="sim-panel hidden" aria-hidden="true">
+        <canvas id="simHorizon" width="150" height="150"></canvas>
+        <div class="sim-row"><span>ВЫСОТА</span><b id="simAlt">0</b><small>м</small></div>
+        <div class="sim-row"><span>ВЕТЕР</span><b id="simWind">0.0</b><small>м/с</small></div>
+        <div class="sim-row"><span>ТЯГА</span><b id="simThrust">0</b><small>%</small></div>
+      </div>
     </header>
 
     <div id="message" class="message"></div>
@@ -69,18 +83,14 @@
       <section id="startScreen" class="screen start-screen">
         <div class="start-grid">
           <div class="hero">
-            <div class="eyebrow"><i></i> NEON DISTRICT <span>//</span> DRONE LEAGUE</div>
+            <div class="eyebrow"><i></i> НЕОНОВЫЙ ГОРОД <span>//</span> ГОНКА ДРОНОВ</div>
             <h1><span class="title-white">NEON</span><span class="title-hot">RUSH</span></h1>
-            <p class="tagline">Неоновая гонка дронов и свободный полёт над городом. Выбирай трассу или открытый мир, прокачивай дрон и обыгрывай соперников — у каждого свой характер.</p>
+            <p class="tagline">Неоновая гонка дронов над городом. Выбирай трассу, прокачивай дрон и обыгрывай соперников — у каждого свой характер.</p>
 
             <div id="modeSwitch" class="mode-switch" role="tablist" aria-label="Режим игры">
-              <button id="modeRaceBtn" class="mode-btn selected" type="button" role="tab" aria-selected="true" data-mode="race">
+              <button id="modeRaceBtn" class="mode-btn selected" style="cursor: default; transform: none;">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h11l-2.2 4L16 13H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
-                <span><b>ГОНКА</b><small>2 круга · 3 соперника · кредиты</small></span>
-              </button>
-              <button id="modeWorldBtn" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="world">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>
-                <span><b>ОТКРЫТЫЙ МИР</b><small>свободный полёт · 14 энергоядер</small></span>
+                <span><b>ГОНКА</b><small>2 круга · 3 соперника · Золото</small></span>
               </button>
             </div>
 
@@ -100,7 +110,7 @@
                   <div class="rivals-head">ОТКРЫТЫЙ МИР <span>// ПРОГРЕСС</span></div>
                   <div class="world-stats">
                     <div><span>СОБРАНО ЯДЕР</span><b id="worldCoresValue">0 / 14</b></div>
-                    <div><span>НАГРАДА</span><b>25 КР / ЯДРО</b></div>
+                    <div><span>НАГРАДА</span><b>25 Золото / ЯДРО</b></div>
                   </div>
                   <div class="world-progress"><i id="worldProgressFill"></i></div>
                   <p class="world-note" id="worldNote"></p>
@@ -125,18 +135,18 @@
                 <div class="brief-head"><span>ГАРАЖ ДРОНА</span><i></i></div>
                 <h2>ПРОКАЧКА</h2>
               </div>
-              <div class="credits" title="Кредиты за гонки и собранные ядра">
-                <span>КРЕДИТЫ</span>
+              <div class="credits" title="Золото за гонки и собранные ядра">
+                <span>ЗОЛОТО</span>
                 <b id="creditsValue">0</b>
               </div>
             </div>
             <div id="upgradeList" class="upgrade-list"></div>
 
             <div id="controlsGrid" class="garage-controls"></div>
-            <p class="brief-note" id="garageNote">Пролетай через центр ворот: точное попадание заряжает ускоритель сильнее. В открытом мире ищи энергоядра — за них дают кредиты. Раскладку клавиатуры можно сменить в настройках.</p>
+            <p class="brief-note" id="garageNote">Пролетай через центр ворот: точное попадание заряжает ускоритель сильнее. В открытом мире ищи энергоядра — за них дают золото. Раскладку клавиатуры можно сменить в настройках.</p>
             <div class="garage-actions">
               <button id="soundBtn" class="ghost sound-btn" type="button">ЗВУК: ВКЛ</button>
-              <button id="settingsBtn" class="ghost settings-btn" type="button" aria-haspopup="dialog" aria-controls="settingsScreen">НАСТРОЙКИ</button>
+              <button id="fullscreenBtn" class="ghost fullscreen-btn" type="button">ЭКРАН: ОБЫЧНЫЙ</button>
             </div>
           </aside>
         </div>
@@ -154,10 +164,10 @@
             </div>
             <div id="layoutOptions" class="layout-options" role="radiogroup" aria-label="Раскладка клавиатуры">
               <button class="layout-opt" type="button" role="radio" aria-checked="false" data-layout="ru">
-                <b>РУССКАЯ</b><span>ЦФЫВ · К · Ь · З</span><small>поворот Ф/В · высота Ц/Ы</small>
+                <b>РУССКАЯ</b><span>ЦФЫВ · К · Ь · З</span><small>поворот Ф/В · высота Ы/Ц (инверс.)</small>
               </button>
               <button class="layout-opt" type="button" role="radio" aria-checked="false" data-layout="en">
-                <b>АНГЛИЙСКАЯ</b><span>WASD · R · M · P</span><small>поворот A/D · высота W/S</small>
+                <b>АНГЛИЙСКАЯ</b><span>WASD · R · M · P</span><small>поворот A/D · высота S/W (инверс.)</small>
               </button>
             </div>
           </div>
@@ -203,7 +213,7 @@
           <div class="result-stats">
             <div><span>ВРЕМЯ</span><b id="resultTime">00:00.000</b></div>
             <div><span>ЛУЧШИЙ КРУГ</span><b id="resultBestLap">00:00.000</b></div>
-            <div class="reward"><span>ЗАРАБОТАНО</span><b id="resultCredits">+0 КР</b><small id="resultCreditsNote">БАЛАНС 0</small></div>
+            <div class="reward"><span>ЗАРАБОТАНО</span><b id="resultCredits">+0 Золото</b><small id="resultCreditsNote">БАЛАНС 0</small></div>
           </div>
           <div id="standings" class="standings"></div>
           <div class="modal-actions">

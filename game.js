@@ -1,7 +1,7 @@
 'use strict';
 
 /* ==========================================================================
-   NEON RUSH — неоновая гонка дронов
+   Неоновая гонка дронов
    Один файл логики: Canvas 2D + собственная мини-3D-проекция, без библиотек.
    ========================================================================== */
 
@@ -76,7 +76,7 @@ function mixHex(a, b, t) {
 
 const MAPS = [
   {
-    id: 'kyoto', name: 'НЕОН-КИОТО', tag: 'БАЛАНС', accent: '#35f0ff',
+    id: 'kyoto', name: 'НЕОН-ГОРОД', tag: 'БАЛАНС', accent: '#35f0ff',
     desc: 'Городская классика: широкие дуги, длинная финишная прямая и плотные кварталы. Здесь всё решает универсальная езда — и KITE чувствует себя как дома.',
     worldDesc: 'Ночной мегаполис: небоскрёбы в центре, тихие дворы и парки на окраинах. Ядра спрятаны на улицах, крышах и в небе — исследуй город в свободном полёте.',
     difficulty: 1, laps: 2, gates: 9, gateRadius: 14, aiScale: 1.0, seed: 20261219, cityCount: 150, cityClear: 62,
@@ -220,7 +220,8 @@ function loadSave() {
           if (Number.isFinite(v) && v > 3) base.bestLaps[m.id] = v;
         }
         if (d.map && MAP_BY_ID[d.map]) base.map = d.map;
-        if (typeof d.sound === 'boolean') base.sound = d.sound;
+        // Звук всегда включён при загрузке
+        base.sound = true;
         if (d.layout === 'ru' || d.layout === 'en') base.layout = d.layout;
         if (d.mode === 'race' || d.mode === 'world') base.mode = d.mode;
         if (d.world && typeof d.world === 'object') for (const m of MAPS) {
@@ -311,10 +312,13 @@ const dom = {
   positionValue: $('positionValue'), speedValue: $('speedValue'), speedFill: $('speedFill'),
   gatePanel: $('gatePanel'), gateLabel: $('gateLabel'), gateDistance: $('gateDistance'), gateArrow: $('gateArrow'),
   boostFill: $('boostFill'), boostPct: $('boostPct'),
+  simPanel: $('simPanel'), simHorizon: $('simHorizon'), simAlt: $('simAlt'),
+  simG: $('simG'), simWind: $('simWind'), simThrust: $('simThrust'),
   message: $('message'), countdown: $('countdown'), wrongway: $('wrongway'),
   overlay: $('overlay'), startScreen: $('startScreen'), settingsScreen: $('settingsScreen'),
   pauseScreen: $('pauseScreen'), resultScreen: $('resultScreen'),
   bestLapValue: $('bestLapValue'), bestLineLabel: $('bestLineLabel'), soundBtn: $('soundBtn'), settingsBtn: $('settingsBtn'),
+  fullscreenBtn: $('fullscreenBtn'),
   modeSwitch: $('modeSwitch'), modeRaceBtn: $('modeRaceBtn'), modeWorldBtn: $('modeWorldBtn'),
   mapSectionLabel: $('mapSectionLabel'), startBtnLabel: $('startBtnLabel'),
   mapCards: $('mapCards'), mapName: $('mapName'), mapMeta: $('mapMeta'), mapDesc: $('mapDesc'),
@@ -1354,8 +1358,10 @@ function drawDrone(r, isPlayer) {
     for (let k = 0; k < 12; k++) {
       drawLine3D(disc[k], disc[(k + 1) % 12], accent, 0.07, 0.48, 0.18);
     }
-    // Лопасти
-    const ang = r.rotor + i * 1.7;
+    // Лопасти: диагонально противоположные винты крутятся в одну сторону,
+    // соседние — в другую (i: 0 лев.передний, 1 прав.передний, 2 лев.задний, 3 прав.задний)
+    const spin = (i === 1 || i === 2) ? -1 : 1;
+    const ang = r.rotor * spin + i * 1.7;
     const d1 = V(Math.cos(ang) * 0.86, 0, Math.sin(ang) * 0.86);
     const d2 = V(-Math.sin(ang) * 0.86, 0, Math.cos(ang) * 0.86);
     drawLine3D(dronePoint(r, b, add(hub, d1), scale), dronePoint(r, b, sub(hub, d1), scale), rgba('#dffbff', 0.65), 0.05, 0.58);
@@ -1608,6 +1614,13 @@ const audio = {
   },
 };
 
+// Обновляет подпись обеих кнопок звука (в меню и в настройках)
+function updateSoundUI() {
+  const label = `ЗВУК: ${audio.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+  dom.soundBtn.textContent = label;
+  dom.settingsSoundBtn.textContent = label;
+}
+
 /* ==========================================================================
    ИНТЕРФЕЙС
    ========================================================================== */
@@ -1666,6 +1679,80 @@ function updateHUD() {
   const fwd = dot(rel, cam.forward);
   dom.gateArrow.style.transform = `rotate(${Math.atan2(side, fwd)}rad)`;
   dom.vignette.classList.toggle('boost', player.boosting > 0.22 && game.state === 'racing');
+
+  // Боковая панель телеметрии — только в основном режиме (гонка).
+  const showSim = activeMode === 'race' && cityMode === 'race';
+  dom.simPanel.classList.toggle('hidden', !showSim);
+  dom.simPanel.setAttribute('aria-hidden', showSim ? 'false' : 'true');
+  if (showSim) updateSimPanel(stats);
+}
+
+function drawSimHorizon() {
+  const c = dom.simHorizon;
+  if (!c) return;
+  const h = c.getContext('2d');
+  const w = c.width, hh = c.height;
+  h.clearRect(0, 0, w, hh);
+  h.save();
+  h.translate(w / 2, hh / 2);
+  h.rotate(-player.roll);
+  h.translate(0, clamp(player.pitch, -0.8, 0.8) * hh * 0.55);
+
+  const sky = h.createLinearGradient(0, -hh, 0, 0);
+  sky.addColorStop(0, 'rgba(53,240,255,0.30)');
+  sky.addColorStop(1, 'rgba(20,13,56,0.12)');
+  h.fillStyle = sky;
+  h.fillRect(-w, -hh * 2, w * 2, hh * 2);
+
+  const gnd = h.createLinearGradient(0, 0, 0, hh);
+  gnd.addColorStop(0, 'rgba(255,46,151,0.28)');
+  gnd.addColorStop(1, 'rgba(5,2,14,0.88)');
+  h.fillStyle = gnd;
+  h.fillRect(-w, 0, w * 2, hh * 2);
+
+  h.strokeStyle = 'rgba(237,250,255,.82)';
+  h.lineWidth = 1.5;
+  h.beginPath(); h.moveTo(-w, 0); h.lineTo(w, 0); h.stroke();
+
+  h.strokeStyle = 'rgba(237,250,255,.4)';
+  h.lineWidth = 1;
+  for (const off of [-36, -18, 18, 36]) {
+    const len = Math.abs(off) === 18 ? 12 : 7;
+    h.beginPath(); h.moveTo(-len, off); h.lineTo(len, off); h.stroke();
+  }
+  h.restore();
+
+  h.strokeStyle = COLORS.gold;
+  h.lineWidth = 1.6;
+  h.beginPath();
+  h.moveTo(w / 2 - 15, hh / 2); h.lineTo(w / 2 - 5, hh / 2);
+  h.moveTo(w / 2 + 5, hh / 2); h.lineTo(w / 2 + 15, hh / 2);
+  h.moveTo(w / 2, hh / 2 - 5); h.lineTo(w / 2, hh / 2 + 5);
+  h.stroke();
+}
+
+function windAt(t) {
+  return 2.4 + Math.sin(t * 0.7) * 1.5 + Math.sin(t * 0.23 + 1.7) * 0.8;
+}
+function windAngleAt(t) {
+  return Math.sin(t * 0.7) * 1.5 + Math.sin(t * 0.23 + 1.7) * 0.8;
+}
+
+function updateSimPanel(stats) {
+  const alt = Math.max(0, player.pos.y);
+  const vs = Math.sin(player.pitch) * player.speed;
+  const speedNorm = clamp(player.speed / stats.maxSpeed, 0, 1.4);
+  const g = 1 + Math.abs(player.steer) * speedNorm * 0.85 + player.boosting * 0.75 - player.braking * 0.35;
+  const wind = windAt(game.time);
+  let thrust = player.speed / stats.maxSpeed;
+  if (player.boosting > 0.1) thrust = 1;
+  else if (player.braking > 0.1) thrust = 0.15;
+  thrust = clamp(thrust, 0, 1);
+
+  dom.simAlt.textContent = Math.round(alt);
+  dom.simWind.textContent = wind.toFixed(1);
+  dom.simThrust.textContent = Math.round(thrust * 100);
+  drawSimHorizon();
 }
 
 function drawMinimap() {
@@ -1820,7 +1907,7 @@ function renderUpgrades() {
     for (let i = 0; i < UPGRADE_MAX; i++) pips += `<i class="${i < lvl ? 'on' : ''}"></i>`;
     const btn = cost === null
       ? '<button class="up-btn maxed" type="button" disabled>МАКС</button>'
-      : `<button class="up-btn" type="button" data-up="${def.id}" ${afford ? '' : 'disabled'}>${cost} <small>КР</small></button>`;
+      : `<button class="up-btn" type="button" data-up="${def.id}" ${afford ? '' : 'disabled'}>${cost} <small>ЗОЛ</small></button>`;
     return `<div class="upgrade" data-up="${def.id}" style="--up-color:${def.color}">
       <div class="upgrade-info">
         <div class="upgrade-head"><b>${def.name}</b><span class="upgrade-lvl">УР. ${lvl} / ${UPGRADE_MAX}</span></div>
@@ -1898,7 +1985,7 @@ function showResults() {
   dom.resultTime.textContent = formatTime(race.totalTime);
   dom.resultBestLap.textContent = formatTime(race.bestLapRace);
   dom.recordBadge.classList.toggle('hidden', !race.newRecord);
-  dom.resultCredits.textContent = `+${race.reward} КР`;
+  dom.resultCredits.textContent = `+${race.reward} ЗОЛОТА`;
   dom.resultCreditsNote.textContent = (race.rewardBonus ? `РЕКОРД +${race.rewardBonus} · ` : '') + `БАЛАНС ${save.credits}`;
   dom.standings.innerHTML = '';
   entries.forEach((e, i) => {
@@ -2118,7 +2205,8 @@ function checkGates(prevPos) {
 function updatePlayer(dt) {
   const prev = player.pos;
   const keySteer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  const keyClimb = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  // Инвертированная вертикаль: вниз — нос вверх, вверх — нос вниз (как в авиасимуляторах).
+  const keyClimb = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   const steer = clamp(keySteer + touch.x, -1, 1);
   const climb = clamp(keyClimb - touch.y, -1, 1);
   const wantBoost = (keys.ShiftLeft || keys.ShiftRight || touch.boost) && player.energy > 0.5;
@@ -2132,6 +2220,15 @@ function updatePlayer(dt) {
   player.pitch = clamp(player.pitch, -0.76, 0.82);
 
   const boosting = wantBoost && !brake;
+  // Ветер: медленный дрейф направления + снос вбок; сильнее при малой скорости.
+  // Формула совпадает с показанием панели телеметрии (ВЕТЕР).
+  const windAngle = Math.sin(game.time * 0.7) * 1.5 + Math.sin(game.time * 0.23 + 1.7) * 0.8;
+  const wind = 2.4 + Math.sin(game.time * 0.7) * 1.5 + Math.sin(game.time * 0.23 + 1.7) * 0.8;
+  const windStrength = 3.4 - clamp(player.speed / stats.maxSpeed, 0, 1) * 1.8;
+  player.yaw += Math.sin(windAngle) * windStrength * 0.012 * dt;
+  const windDrift = Math.cos(windAngle) * windStrength * 0.06;
+  player.pos = addScaled(player.pos, V(Math.cos(player.yaw), 0, Math.sin(player.yaw)), windDrift * dt);
+
   let targetSpeed = stats.maxSpeed;
   if (boosting) targetSpeed = stats.boostSpeed;
   if (brake) targetSpeed = 23;
@@ -2448,6 +2545,21 @@ $('restartBtn').addEventListener('click', startRace);
 $('pauseMenuBtn').addEventListener('click', showMenu);
 $('menuBtn').addEventListener('click', showMenu);
 dom.soundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
+dom.settingsSoundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
+
+// Полноэкранный режим
+function updateFullscreenUI() {
+  const on = !!document.fullscreenElement;
+  dom.fullscreenBtn.textContent = on ? 'ЭКРАН: ПОЛНЫЙ' : 'ЭКРАН: ОБЫЧНЫЙ';
+}
+dom.fullscreenBtn.addEventListener('click', () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  } else if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+});
+document.addEventListener('fullscreenchange', updateFullscreenUI);
 
 // Виртуальный стик для сенсорных экранов
 function setStickFromEvent(e) {
@@ -2499,14 +2611,57 @@ function loop(ts) {
   requestAnimationFrame(loop);
 }
 
+/* ==========================================================================
+   ПРЕЛОАДЕР
+   ========================================================================== */
+
+const preloadEl = $('preload'), preloadFill = $('preloadFill'), preloadPct = $('preloadPct'), preloadStatus = $('preloadStatus');
+const PRELOAD_STEPS = [
+  [12, 'ИНИЦИАЛИЗАЦИЯ'],
+  [34, 'ГЕНЕРАЦИЯ ТРАСС'],
+  [58, 'СБОРКА ДРОНОВ'],
+  [82, 'КАЛИБРОВКА СИСТЕМ'],
+  [100, 'ГОТОВО'],
+];
+
+function preloadSet(step) {
+  const [pct, label] = PRELOAD_STEPS[step];
+  preloadFill.style.width = pct + '%';
+  preloadPct.textContent = pct + '%';
+  preloadStatus.textContent = label;
+}
+
+function preloadFinish() {
+  preloadSet(PRELOAD_STEPS.length - 1);
+  setTimeout(() => {
+    preloadEl.classList.add('done');
+    setTimeout(() => preloadEl.remove(), 700);
+  }, 260);
+}
+
+function runPreload(done) {
+  let step = 0;
+  preloadSet(0);
+  const next = () => {
+    step++;
+    if (step >= PRELOAD_STEPS.length - 1) { done(); return; }
+    preloadSet(step);
+    requestAnimationFrame(() => setTimeout(next, 120));
+  };
+  requestAnimationFrame(() => setTimeout(next, 140));
+}
+
 function init() {
   audio.enabled = save.sound !== false;
-  dom.soundBtn.textContent = `ЗВУК: ${audio.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
-  buildMapCards();
-  loadMap(save.map || 'kyoto');
+  updateSoundUI();
   resize();
-  showMenu();
-  requestAnimationFrame(loop);
+  runPreload(() => {
+    buildMapCards();
+    loadMap(save.map || 'kyoto');
+    showMenu();
+    requestAnimationFrame(loop);
+    preloadFinish();
+  });
 }
 init();
 
