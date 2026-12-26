@@ -1595,8 +1595,8 @@ const audio = {
     this.init();
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     if (!this.ctx || !this.enabled) return;
-    this.tone(660, 0.09, 'sine', 0.045, 120);
-    this.tone(990, 0.12, 'sine', 0.028, 60, 0.025);
+    this.tone(660, 0.09, 'sine', 0.09, 120);
+    this.tone(990, 0.12, 'sine', 0.056, 60, 0.025);
   },
   toggle() {
     this.enabled = !this.enabled;
@@ -2536,7 +2536,10 @@ dom.upgradeList.addEventListener('click', (e) => {
 
 // Клик по любой кнопке даёт короткий звук интерфейса
 document.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest || !e.target.closest('button')) return;
+  const t = e.target;
+  const isButton = t.closest && t.closest('button');
+  const isCard = t.closest && t.closest('.map-card');
+  if (!isButton && !isCard) return;
   audio.click();
 }, true);
 $('startBtn').addEventListener('click', startRace);
