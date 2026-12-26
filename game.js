@@ -189,6 +189,7 @@ function loadSave() {
     map: 'kyoto',
     sound: true,
     layout: 'ru',
+    invertY: false,
     mode: 'race',
     world: emptyWorldSave(),
   };
@@ -210,6 +211,7 @@ function loadSave() {
         // Звук всегда включён при загрузке
         base.sound = true;
         if (d.layout === 'ru' || d.layout === 'en') base.layout = d.layout;
+        if (typeof d.invertY === 'boolean') base.invertY = d.invertY;
         if (d.mode === 'race' || d.mode === 'world') base.mode = d.mode;
         if (d.world && typeof d.world === 'object') for (const m of MAPS) {
           const w = d.world[m.id], slot = base.world[m.id];
@@ -306,7 +308,7 @@ const dom = {
   overlay: $('overlay'), startScreen: $('startScreen'),
   pauseScreen: $('pauseScreen'), resultScreen: $('resultScreen'),
   bestLapValue: $('bestLapValue'), bestLineLabel: $('bestLineLabel'), soundBtn: $('soundBtn'),
-  fullscreenBtn: $('fullscreenBtn'),
+  fullscreenBtn: $('fullscreenBtn'), invertBtn: $('invertBtn'),
   modeSwitch: $('modeSwitch'), modeRaceBtn: $('modeRaceBtn'), modeWorldBtn: $('modeWorldBtn'),
   mapSectionLabel: $('mapSectionLabel'), startBtnLabel: $('startBtnLabel'),
   mapCards: $('mapCards'), mapName: $('mapName'), mapMeta: $('mapMeta'), mapDesc: $('mapDesc'),
@@ -1603,7 +1605,8 @@ const audio = {
     save.sound = this.enabled;
     saveData();
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.enabled ? AUDIO_VOLUME : 0, this.ctx.currentTime, 0.03);
-    updateSoundUI();
+  updateSoundUI();
+  updateInvertUI();
   },
 };
 
@@ -2200,8 +2203,9 @@ function checkGates(prevPos) {
 function updatePlayer(dt) {
   const prev = player.pos;
   const keySteer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  // Инвертированная вертикаль: вниз — нос вверх, вверх — нос вниз (как в авиасимуляторах).
-  const keyClimb = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  // Вертикаль настраивается: инверсия меняет направление W/S и стрелок вверх/вниз.
+  const climbRaw = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  const keyClimb = save.invertY ? climbRaw : -climbRaw;
   const steer = clamp(keySteer + touch.x, -1, 1);
   const climb = clamp(keyClimb + touch.y, -1, 1);
   const wantBoost = (keys.ShiftLeft || keys.ShiftRight || touch.boost) && player.energy > 0.5;
@@ -2557,6 +2561,15 @@ dom.hudMenuBtn.addEventListener('click', () => { audio.init(); audio.resume(); p
 function updateSoundUI() {
   dom.soundBtn.textContent = `ЗВУК: ${audio.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
 }
+// Инверсия вертикали (W/S и стрелки вверх/вниз)
+function updateInvertUI() {
+  dom.invertBtn.textContent = save.invertY ? 'ВЕРТИКАЛЬ: ИНВЕРС.' : 'ВЕРТИКАЛЬ: ОБЫЧНАЯ';
+}
+dom.invertBtn.addEventListener('click', () => {
+  save.invertY = !save.invertY;
+  saveData();
+  updateInvertUI();
+});
 dom.soundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); audio.click(); });
 function toggleFullscreen() {
   audio.init(); audio.resume(); audio.ui();
@@ -2656,6 +2669,7 @@ function init() {
   audio.enabled = save.sound !== false;
   resize();
   updateSoundUI();
+  updateInvertUI();
   runPreload(() => {
     buildMapCards();
     loadMap(save.map || 'kyoto');
