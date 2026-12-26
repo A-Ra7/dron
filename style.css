@@ -421,7 +421,9 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 /* Альбом на мобильном: HUD внизу, контролы (джойстик и кнопки) прямо над показателями */
 @media (orientation: landscape) and (max-width: 1100px) {
   .hud-bottom { bottom: 6px; }
-  .touch-controls { bottom: 82px; z-index: 9; }
+  .touch-controls { bottom: 92px; z-index: 9; }
+  .touch-stick { width: 172px; height: 172px; }
+  .touch-stick i { width: 66px; height: 66px; margin: -33px 0 0 -33px; }
   .touch-actions button { width: 56px; height: 56px; }
 }
 @media (max-width: 700px) {
