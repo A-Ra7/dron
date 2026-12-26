@@ -2031,6 +2031,10 @@ function startRace() {
 
 function showMenu() {
   blurUI();
+  // На мобильных выходим из полноэкранного режима при возврате в меню
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
   game.state = 'menu';
   game.countdown = 0;
   game.countShown = -1;
