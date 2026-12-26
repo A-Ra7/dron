@@ -166,7 +166,7 @@ button { font-family: inherit; }
 .hero h1 { margin: 10px 0 0; font-size: clamp(56px, min(7.8vw, 12.6vh), 108px); line-height: .8; font-weight: 900; font-style: italic; letter-spacing: -.035em; display: flex; flex-wrap: wrap; column-gap: .16em; padding: 0 .2em .05em 0; filter: drop-shadow(0 0 34px rgba(53,240,255,.16)); }
 .title-white { color: #f2fdff; text-shadow: 4px 4px 0 rgba(53,240,255,.22); }
 .title-hot { position: relative; display: inline-block; color: var(--gold); background: linear-gradient(180deg, #ffe8a6 10%, var(--gold) 42%, var(--magenta) 96%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding: 0 .1em; filter: drop-shadow(0 0 22px rgba(255,46,151,.45)); }
-.title-outline { position: absolute; inset: 0; padding: inherit; font: inherit; letter-spacing: inherit; color: transparent; -webkit-text-stroke: 5px var(--gold); -webkit-text-fill-color: transparent; pointer-events: none; }
+.title-outline { position: absolute; inset: 0; padding: inherit; font: inherit; letter-spacing: inherit; color: transparent; -webkit-text-stroke: 4px var(--gold); -webkit-text-fill-color: transparent; pointer-events: none; }
 .tagline { margin: 12px 0 0; max-width: 640px; font-size: clamp(15px, 1.3vw, 18px); line-height: 1.46; color: #c3c8e6; }
 
 /* Переключатель режима: гонка / открытый мир */
