@@ -383,12 +383,12 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 /* Альбомная ориентация на телефоне: контролы в самом низу, HUD выше них */
 @media (pointer: coarse) and (orientation: landscape) {
   .touch-controls { bottom: 8px; z-index: 9; }
-  .touch-dpad { width: 128px; height: 128px; }
-  .dpad-btn { width: 44px; height: 44px; font-size: 15px; }
-  .dpad-up { left: 42px; }
-  .dpad-down { left: 42px; }
-  .dpad-left { top: 42px; }
-  .dpad-right { top: 42px; }
+  .touch-dpad { width: 168px; height: 168px; }
+  .dpad-btn { width: 58px; height: 58px; font-size: 20px; }
+  .dpad-up { left: 55px; }
+  .dpad-down { left: 55px; }
+  .dpad-left { top: 55px; }
+  .dpad-right { top: 55px; }
 }
 
 /* Narrow screens: stack menu columns and allow scrolling */
