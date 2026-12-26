@@ -2381,14 +2381,17 @@ function updateCamera(dt) {
   } else if (game.state === 'racing' || game.state === 'countdown' || game.state === 'paused') {
     const fwd = dirFromYawPitch(player.yaw, player.pitch);
     const speedNorm = clamp(player.speed / 86, 0, 1);
-    const dist = 15.5 + speedNorm * 1.7 + player.boosting * 2.3;
-    const desired = add(addScaled(player.pos, fwd, -dist), mul(WORLD_UP, 5.5 + speedNorm * 0.35));
+    // На мобильных камера ближе: дрон крупнее в кадре
+    const mobile = matchMedia('(pointer: coarse)').matches;
+    const camScale = mobile ? 0.72 : 1;
+    const dist = (15.5 + speedNorm * 1.7 + player.boosting * 2.3) * camScale;
+    const desired = add(addScaled(player.pos, fwd, -dist), mul(WORLD_UP, (5.5 + speedNorm * 0.35) * camScale));
     desired.y = Math.max(desired.y, 2.5);
     cam.pos = dampV(cam.pos, desired, 6.5, dt);
     const look = add(addScaled(player.pos, fwd, 12), mul(WORLD_UP, 1.25));
     cam.look = dampV(cam.look, look, 9, dt);
     cam.roll = damp(cam.roll, -player.steer * 0.1 - player.boosting * 0.012, 5, dt);
-    cam.fov = damp(cam.fov, 68 + speedNorm * 4.5 + player.boosting * 5.5, 4, dt);
+    cam.fov = damp(cam.fov, (68 + speedNorm * 4.5 + player.boosting * 5.5) * (mobile ? 0.86 : 1), 4, dt);
 
     game.trauma = Math.max(0, game.trauma - dt * 2.1);
     if (!reduceMotion && game.trauma > 0.01) {
