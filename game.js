@@ -173,19 +173,6 @@ const WORLD = {
 };
 
 // Раскладки управления: подписи клавиш и буквенный fallback, если браузер не прислал e.code.
-const LAYOUTS = {
-  ru: {
-    id: 'ru', name: 'РУССКАЯ',
-    letters: { 'ц': 'KeyW', 'ф': 'KeyA', 'ы': 'KeyS', 'в': 'KeyD', 'к': 'KeyR', 'ь': 'KeyM', 'з': 'KeyP' },
-    labels: { KeyW: 'Ц', KeyA: 'Ф', KeyS: 'Ы', KeyD: 'В', KeyR: 'К', KeyM: 'Ь', KeyP: 'З' },
-  },
-  en: {
-    id: 'en', name: 'АНГЛИЙСКАЯ',
-    letters: { 'w': 'KeyW', 'a': 'KeyA', 's': 'KeyS', 'd': 'KeyD', 'r': 'KeyR', 'm': 'KeyM', 'p': 'KeyP' },
-    labels: { KeyW: 'W', KeyA: 'A', KeyS: 'S', KeyD: 'D', KeyR: 'R', KeyM: 'M', KeyP: 'P' },
-  },
-};
-
 function emptyWorldSave() {
   return {
     kyoto: { cores: [], bonus: false },
@@ -316,9 +303,10 @@ const dom = {
   hudMenuBtn: $('hudMenuBtn'),
   simG: $('simG'), simWind: $('simWind'), simThrust: $('simThrust'),
   message: $('message'), countdown: $('countdown'), wrongway: $('wrongway'),
-  overlay: $('overlay'), startScreen: $('startScreen'), settingsScreen: $('settingsScreen'),
+  overlay: $('overlay'), startScreen: $('startScreen'),
   pauseScreen: $('pauseScreen'), resultScreen: $('resultScreen'),
-  bestLapValue: $('bestLapValue'), bestLineLabel: $('bestLineLabel'), settingsBtn: $('settingsBtn'),
+  bestLapValue: $('bestLapValue'), bestLineLabel: $('bestLineLabel'), soundBtn: $('soundBtn'),
+  fullscreenBtn: $('fullscreenBtn'),
   modeSwitch: $('modeSwitch'), modeRaceBtn: $('modeRaceBtn'), modeWorldBtn: $('modeWorldBtn'),
   mapSectionLabel: $('mapSectionLabel'), startBtnLabel: $('startBtnLabel'),
   mapCards: $('mapCards'), mapName: $('mapName'), mapMeta: $('mapMeta'), mapDesc: $('mapDesc'),
@@ -326,8 +314,6 @@ const dom = {
   worldPanel: $('worldPanel'), worldCoresValue: $('worldCoresValue'), worldProgressFill: $('worldProgressFill'), worldNote: $('worldNote'),
   minimapLabel: $('minimapLabel'),
   creditsValue: $('creditsValue'), upgradeList: $('upgradeList'), controlsGrid: $('controlsGrid'),
-  layoutOptions: $('layoutOptions'), settingsPreview: $('settingsPreview'), settingsSoundBtn: $('settingsSoundBtn'),
-  settingsCloseBtn: $('settingsCloseBtn'),
   resultRank: $('resultRank'), resultTitle: $('resultTitle'), resultTime: $('resultTime'), resultMapName: $('resultMapName'),
   resultBestLap: $('resultBestLap'), recordBadge: $('recordBadge'), standings: $('standings'),
   resultCredits: $('resultCredits'), resultCreditsNote: $('resultCreditsNote'),
@@ -428,7 +414,6 @@ let cityMode = 'race';   // какой город сейчас загружен:
 let openWorld = null;    // { cores, parks } для открытого мира
 let activeMode = 'race'; // режим текущего заезда/полёта
 let menuMode = 'race';   // выбранный в меню режим
-let settingsOpen = false;
 
 function sampleAt(dist) {
   const L = track.length;
@@ -1610,6 +1595,7 @@ const audio = {
     save.sound = this.enabled;
     saveData();
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.enabled ? AUDIO_VOLUME : 0, this.ctx.currentTime, 0.03);
+    updateSoundUI();
   },
 };
 
@@ -2540,8 +2526,24 @@ $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn').addEventListener('click', startRace);
 $('pauseMenuBtn').addEventListener('click', showMenu);
 $('menuBtn').addEventListener('click', showMenu);
-dom.settingsSoundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
 dom.hudMenuBtn.addEventListener('click', () => { audio.init(); audio.resume(); pauseGame(); });
+
+// Кнопки звука и полного экрана
+function updateSoundUI() {
+  dom.soundBtn.textContent = `ЗВУК: ${audio.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+}
+dom.soundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
+dom.fullscreenBtn.addEventListener('click', () => {
+  audio.init(); audio.resume(); audio.ui();
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  } else if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  dom.fullscreenBtn.textContent = document.fullscreenElement ? 'ЭКРАН: ПОЛНЫЙ' : 'ЭКРАН: ОБЫЧНЫЙ';
+});
 
 // Виртуальный стик для сенсорных экранов
 function setStickFromEvent(e) {
@@ -2636,6 +2638,7 @@ function runPreload(done) {
 function init() {
   audio.enabled = save.sound !== false;
   resize();
+  updateSoundUI();
   runPreload(() => {
     buildMapCards();
     loadMap(save.map || 'kyoto');

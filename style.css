@@ -297,8 +297,9 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 .ghost:hover { background: rgba(53,240,255,.12); border-color: var(--cyan); }
 .ghost:active { transform: translateY(1px); }
 .ghost:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.settings-btn { padding: 8px 8px; font-size: 11px; letter-spacing: .12em; white-space: nowrap; border-color: rgba(255,209,102,.42); }
-.settings-btn:hover { background: rgba(255,209,102,.12); border-color: var(--gold); }
+.sound-btn { padding: 8px 8px; font-size: 11px; letter-spacing: .1em; white-space: nowrap; }
+.fullscreen-btn { padding: 8px 8px; font-size: 11px; letter-spacing: .12em; white-space: nowrap; border-color: rgba(152,255,122,.4); }
+.fullscreen-btn:hover { background: rgba(152,255,122,.12); border-color: var(--lime); }
 
 /* Настройки */
 .settings-modal { width: min(620px, 100%); }
