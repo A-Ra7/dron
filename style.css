@@ -284,9 +284,6 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 .ghost:hover { background: rgba(53,240,255,.12); border-color: var(--cyan); }
 .ghost:active { transform: translateY(1px); }
 .ghost:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.sound-btn { margin-top: 3px; padding: 12px 16px; font-size: 11px; letter-spacing: .1em; white-space: nowrap;border-radius: 7px; }
-.fullscreen-btn { margin-top: 3px; padding: 12px 14px; font-size: 11px; letter-spacing: .08em; white-space: nowrap; border-radius: 7px; border-color: rgba(152,255,122,.4); }
-.fullscreen-btn:hover { background: rgba(152,255,122,.12); border-color: var(--lime); }
 .settings-btn { padding: 8px 8px; font-size: 11px; letter-spacing: .12em; white-space: nowrap; border-color: rgba(255,209,102,.42); }
 .settings-btn:hover { background: rgba(255,209,102,.12); border-color: var(--gold); }
 
@@ -410,7 +407,9 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 /* Альбом на мобильном: HUD внизу, контролы (джойстик и кнопки) прямо над показателями */
 @media (orientation: landscape) and (max-width: 1100px) {
   .hud-bottom { bottom: 10px; }
-  .touch-controls { bottom: 108px; z-index: 9; }
+  .touch-controls { bottom: 128px; z-index: 9; }
+  .touch-stick { width: 150px; height: 150px; }
+  .touch-stick i { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
 }
 @media (max-width: 700px) {
   .mode-btn { padding: 8px 9px; gap: 8px; }

@@ -317,8 +317,7 @@ const dom = {
   message: $('message'), countdown: $('countdown'), wrongway: $('wrongway'),
   overlay: $('overlay'), startScreen: $('startScreen'), settingsScreen: $('settingsScreen'),
   pauseScreen: $('pauseScreen'), resultScreen: $('resultScreen'),
-  bestLapValue: $('bestLapValue'), bestLineLabel: $('bestLineLabel'), soundBtn: $('soundBtn'), settingsBtn: $('settingsBtn'),
-  fullscreenBtn: $('fullscreenBtn'),
+  bestLapValue: $('bestLapValue'), bestLineLabel: $('bestLineLabel'), settingsBtn: $('settingsBtn'),
   modeSwitch: $('modeSwitch'), modeRaceBtn: $('modeRaceBtn'), modeWorldBtn: $('modeWorldBtn'),
   mapSectionLabel: $('mapSectionLabel'), startBtnLabel: $('startBtnLabel'),
   mapCards: $('mapCards'), mapName: $('mapName'), mapMeta: $('mapMeta'), mapDesc: $('mapDesc'),
@@ -1610,16 +1609,8 @@ const audio = {
     save.sound = this.enabled;
     saveData();
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.enabled ? AUDIO_VOLUME : 0, this.ctx.currentTime, 0.03);
-    updateSoundUI();
   },
 };
-
-// Обновляет подпись обеих кнопок звука (в меню и в настройках)
-function updateSoundUI() {
-  const label = `ЗВУК: ${audio.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
-  dom.soundBtn.textContent = label;
-  dom.settingsSoundBtn.textContent = label;
-}
 
 /* ==========================================================================
    ИНТЕРФЕЙС
@@ -2023,6 +2014,10 @@ function blurUI() {
 
 function startRace() {
   if (game.state === 'countdown' || game.state === 'racing') return;
+  // На мобильных при старте гонки включаем полноэкранный режим
+  if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
   blurUI();
   audio.init();
   audio.resume();
@@ -2544,22 +2539,7 @@ $('resumeBtn').addEventListener('click', resumeGame);
 $('restartBtn').addEventListener('click', startRace);
 $('pauseMenuBtn').addEventListener('click', showMenu);
 $('menuBtn').addEventListener('click', showMenu);
-dom.soundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
 dom.settingsSoundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
-
-// Полноэкранный режим
-function updateFullscreenUI() {
-  const on = !!document.fullscreenElement;
-  dom.fullscreenBtn.textContent = on ? 'ЭКРАН: ПОЛНЫЙ' : 'ЭКРАН: ОБЫЧНЫЙ';
-}
-dom.fullscreenBtn.addEventListener('click', () => {
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  } else if (document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  }
-});
-document.addEventListener('fullscreenchange', updateFullscreenUI);
 
 // Виртуальный стик для сенсорных экранов
 function setStickFromEvent(e) {
@@ -2653,7 +2633,6 @@ function runPreload(done) {
 
 function init() {
   audio.enabled = save.sound !== false;
-  updateSoundUI();
   resize();
   runPreload(() => {
     buildMapCards();
