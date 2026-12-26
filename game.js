@@ -300,7 +300,7 @@ const dom = {
   gatePanel: $('gatePanel'), gateLabel: $('gateLabel'), gateDistance: $('gateDistance'), gateArrow: $('gateArrow'),
   boostFill: $('boostFill'), boostPct: $('boostPct'),
   simPanel: $('simPanel'), simHorizon: $('simHorizon'), simAlt: $('simAlt'),
-  hudMenuBtn: $('hudMenuBtn'),
+  hudMenuBtn: $('hudMenuBtn'), hudFullscreenBtn: $('hudFullscreenBtn'),
   simG: $('simG'), simWind: $('simWind'), simThrust: $('simThrust'),
   message: $('message'), countdown: $('countdown'), wrongway: $('wrongway'),
   overlay: $('overlay'), startScreen: $('startScreen'),
@@ -1590,6 +1590,14 @@ const audio = {
     this.tone(1760, 0.22, 'sine', 0.04, 110, 0.12);
   },
   ui() { this.tone(380, 0.06, 'sine', 0.035, 100); },
+  // Клик по кнопке: инициализирует аудио при первом жесте и играет мягкий «стеклянный» отклик
+  click() {
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (!this.ctx || !this.enabled) return;
+    this.tone(660, 0.09, 'sine', 0.045, 120);
+    this.tone(990, 0.12, 'sine', 0.028, 60, 0.025);
+  },
   toggle() {
     this.enabled = !this.enabled;
     save.sound = this.enabled;
@@ -2052,6 +2060,7 @@ function showMenu() {
   dom.message.classList.remove('show');
   document.body.classList.remove('racing');
   audio.setEngine(0, 0, false);
+  audio.click();
 }
 
 function pauseGame() {
@@ -2524,6 +2533,12 @@ dom.upgradeList.addEventListener('click', (e) => {
   const btn = e.target.closest ? e.target.closest('.up-btn[data-up]') : null;
   if (btn) buyUpgrade(btn.dataset.up);
 });
+
+// Клик по любой кнопке даёт короткий звук интерфейса
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest || !e.target.closest('button')) return;
+  audio.click();
+}, true);
 $('startBtn').addEventListener('click', startRace);
 $('againBtn').addEventListener('click', startRace);
 $('resumeBtn').addEventListener('click', resumeGame);
@@ -2536,28 +2551,38 @@ dom.hudMenuBtn.addEventListener('click', () => { audio.init(); audio.resume(); p
 function updateSoundUI() {
   dom.soundBtn.textContent = `ЗВУК: ${audio.enabled ? 'ВКЛ' : 'ВЫКЛ'}`;
 }
-dom.soundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
-dom.fullscreenBtn.addEventListener('click', () => {
+dom.soundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); audio.click(); });
+function toggleFullscreen() {
   audio.init(); audio.resume(); audio.ui();
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   } else if (document.documentElement.requestFullscreen) {
     document.documentElement.requestFullscreen().catch(() => {});
   }
-});
+}
+dom.fullscreenBtn.addEventListener('click', toggleFullscreen);
+dom.hudFullscreenBtn.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', () => {
-  dom.fullscreenBtn.textContent = document.fullscreenElement ? 'ЭКРАН: ПОЛНЫЙ' : 'ЭКРАН: ОБЫЧНЫЙ';
+  const on = !!document.fullscreenElement;
+  dom.fullscreenBtn.textContent = on ? 'ЭКРАН: ПОЛНЫЙ' : 'ЭКРАН: ОБЫЧНЫЙ';
+  dom.hudFullscreenBtn.setAttribute('aria-label', on ? 'Выйти из полного экрана' : 'Полный экран');
+  dom.hudFullscreenBtn.title = on ? 'Выйти из полного экрана' : 'Полный экран';
 });
 
 // Виртуальный стик для сенсорных экранов
+const STICK_DEAD = 0.05;   // мёртвая зона: дрожание пальца не даёт шума
+const STICK_GAIN = 1.7;    // усиление: короткие движения дают полный отклик
 function setStickFromEvent(e) {
   const rect = dom.touchStick.getBoundingClientRect();
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
   let dx = (e.clientX - cx) / (rect.width / 2);
   let dy = (e.clientY - cy) / (rect.height / 2);
-  const l = Math.hypot(dx, dy);
-  if (l > 1) { dx /= l; dy /= l; }
-  touch.x = dx; touch.y = dy;
+  let mag = Math.hypot(dx, dy);
+  if (mag > 1) { dx /= mag; dy /= mag; mag = 1; }
+  const norm = mag <= STICK_DEAD ? 0 : Math.min(1, (mag - STICK_DEAD) / (1 - STICK_DEAD));
+  const curve = Math.pow(norm, 0.7); // подъём кривой: быстрый отклик на малом ходе
+  touch.x = clamp(dx * curve * STICK_GAIN, -1, 1);
+  touch.y = clamp(dy * curve * STICK_GAIN, -1, 1);
   const knob = dom.touchStick.firstElementChild;
   if (knob) knob.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
 }
