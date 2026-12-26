@@ -122,6 +122,19 @@ button { font-family: inherit; }
 .sim-row b { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 0 12px rgba(53,240,255,.3); }
 .sim-row small { font-size: 13px; color: var(--cyan); letter-spacing: .06em; }
 
+/* Кнопка меню в HUD — только на мобильных */
+.hud-menu-btn { display: none; }
+@media (pointer: coarse) {
+  .hud-menu-btn { display: grid; place-items: center; position: absolute; top: 12px; left: 12px; z-index: 5;
+    width: 40px; height: 40px; padding: 0; cursor: pointer; color: var(--ink); pointer-events: auto;
+    background: var(--panel); border: 1px solid var(--line); border-left: 2px solid var(--cyan);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+  .hud-menu-btn svg { width: 20px; height: 20px; }
+  .hud-menu-btn:active { background: rgba(53,240,255,.18); }
+  /* Сдвигаем верхний левый блок, чтобы не перекрывался кнопкой */
+  .hud-top-left { left: 60px; }
+}
+
 /* Messages */
 .message { position: absolute; left: 50%; top: 27%; z-index: 6; transform: translate(-50%, -50%) scale(.86); text-align: center; opacity: 0; pointer-events: none;
   transition: opacity .18s ease, transform .18s cubic-bezier(.2,1.5,.4,1); text-shadow: 0 0 24px currentColor; }
@@ -365,6 +378,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 
 /* Narrow screens: stack menu columns and allow scrolling */
 @media (max-width: 980px) {
+  .hud-menu-btn { top: 14px; left: 14px; }
   .start-grid { grid-template-columns: 1fr; gap: 18px; }
   .overlay { align-items: flex-start; overflow-y: auto; padding: clamp(14px, 3vh, 28px) clamp(12px, 4vw, 28px) 28px; }
   .hero h1 { font-size: clamp(56px, 15vw, 100px); }
@@ -382,7 +396,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
   .gate-panel b { font-size: 18px; }
   #gateArrow { width: 24px; height: 24px; }
   .boost-hint { display: none; }
-  .hud-top-left { top: 14px; left: 14px; }
+  .hud-top-left { top: 14px; left: 60px; }
   .hud-top-right { top: 12px; right: 12px; gap: 6px; }
   .sim-panel { display: none !important; }
   .hud-timer { top: 12px; min-width: 150px; padding: 6px 16px 8px; }
@@ -391,7 +405,7 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 }
 /* Узкий вертикальный телефон: компактный верхний HUD без наложений */
 @media (orientation: portrait) and (max-width: 520px) {
-  .hud-top-left { top: 10px; left: 10px; }
+  .hud-top-left { top: 10px; left: 60px; }
   .mini-brand { font-size: 13px; }
   .hud-line { margin-top: 6px; gap: 6px; }
   .hud-line b { font-size: 18px; }
@@ -406,10 +420,9 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 }
 /* Альбом на мобильном: HUD внизу, контролы (джойстик и кнопки) прямо над показателями */
 @media (orientation: landscape) and (max-width: 1100px) {
-  .hud-bottom { bottom: 10px; }
-  .touch-controls { bottom: 128px; z-index: 9; }
-  .touch-stick { width: 150px; height: 150px; }
-  .touch-stick i { width: 58px; height: 58px; margin: -29px 0 0 -29px; }
+  .hud-bottom { bottom: 6px; }
+  .touch-controls { bottom: 82px; z-index: 9; }
+  .touch-actions button { width: 56px; height: 56px; }
 }
 @media (max-width: 700px) {
   .mode-btn { padding: 8px 9px; gap: 8px; }

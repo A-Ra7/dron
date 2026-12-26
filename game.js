@@ -313,6 +313,7 @@ const dom = {
   gatePanel: $('gatePanel'), gateLabel: $('gateLabel'), gateDistance: $('gateDistance'), gateArrow: $('gateArrow'),
   boostFill: $('boostFill'), boostPct: $('boostPct'),
   simPanel: $('simPanel'), simHorizon: $('simHorizon'), simAlt: $('simAlt'),
+  hudMenuBtn: $('hudMenuBtn'),
   simG: $('simG'), simWind: $('simWind'), simThrust: $('simThrust'),
   message: $('message'), countdown: $('countdown'), wrongway: $('wrongway'),
   overlay: $('overlay'), startScreen: $('startScreen'), settingsScreen: $('settingsScreen'),
@@ -2540,6 +2541,7 @@ $('restartBtn').addEventListener('click', startRace);
 $('pauseMenuBtn').addEventListener('click', showMenu);
 $('menuBtn').addEventListener('click', showMenu);
 dom.settingsSoundBtn.addEventListener('click', () => { audio.init(); audio.resume(); audio.toggle(); });
+dom.hudMenuBtn.addEventListener('click', () => { audio.init(); audio.resume(); pauseGame(); });
 
 // Виртуальный стик для сенсорных экранов
 function setStickFromEvent(e) {
