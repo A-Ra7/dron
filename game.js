@@ -318,7 +318,7 @@ const dom = {
   resultBestLap: $('resultBestLap'), recordBadge: $('recordBadge'), standings: $('standings'),
   resultCredits: $('resultCredits'), resultCreditsNote: $('resultCreditsNote'),
   vignette: $('vignette'), flash: $('flash'),
-  touchStick: $('touchStick'), touchBoost: $('touchBoost'), touchBrake: $('touchBrake'),
+  touchDpad: $('touchDpad'), touchBoost: $('touchBoost'), touchBrake: $('touchBrake'),
 };
 let W = 1280, H = 720, DPR = 1;
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1996,7 +1996,7 @@ function showResults() {
    ========================================================================== */
 
 const keys = Object.create(null);
-const touch = { x: 0, y: 0, boost: false, brake: false, stickId: null };
+const touch = { x: 0, y: 0, boost: false, brake: false };
 
 function dampV(a, b, k, dt) {
   return { x: damp(a.x, b.x, k, dt), y: damp(a.y, b.y, k, dt), z: damp(a.z, b.z, k, dt) };
@@ -2203,7 +2203,7 @@ function updatePlayer(dt) {
   // Инвертированная вертикаль: вниз — нос вверх, вверх — нос вниз (как в авиасимуляторах).
   const keyClimb = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   const steer = clamp(keySteer + touch.x, -1, 1);
-  const climb = clamp(keyClimb - touch.y, -1, 1);
+  const climb = clamp(keyClimb + touch.y, -1, 1);
   const wantBoost = (keys.ShiftLeft || keys.ShiftRight || touch.boost) && player.energy > 0.5;
   const brake = keys.Space || touch.brake;
 
@@ -2381,9 +2381,9 @@ function updateCamera(dt) {
   } else if (game.state === 'racing' || game.state === 'countdown' || game.state === 'paused') {
     const fwd = dirFromYawPitch(player.yaw, player.pitch);
     const speedNorm = clamp(player.speed / 86, 0, 1);
-    // На мобильных камера ближе: дрон крупнее в кадре
-    const mobile = matchMedia('(pointer: coarse)').matches;
-    const camScale = mobile ? 0.72 : 1;
+    // В горизонтальной ориентации на мобильных камера ближе: дрон крупнее в кадре
+    const mobileLandscape = matchMedia('(pointer: coarse) and (orientation: landscape)').matches;
+    const camScale = mobileLandscape ? 0.72 : 1;
     const dist = (15.5 + speedNorm * 1.7 + player.boosting * 2.3) * camScale;
     const desired = add(addScaled(player.pos, fwd, -dist), mul(WORLD_UP, (5.5 + speedNorm * 0.35) * camScale));
     desired.y = Math.max(desired.y, 2.5);
@@ -2391,7 +2391,7 @@ function updateCamera(dt) {
     const look = add(addScaled(player.pos, fwd, 12), mul(WORLD_UP, 1.25));
     cam.look = dampV(cam.look, look, 9, dt);
     cam.roll = damp(cam.roll, -player.steer * 0.1 - player.boosting * 0.012, 5, dt);
-    cam.fov = damp(cam.fov, (68 + speedNorm * 4.5 + player.boosting * 5.5) * (mobile ? 0.86 : 1), 4, dt);
+    cam.fov = damp(cam.fov, (68 + speedNorm * 4.5 + player.boosting * 5.5) * (mobileLandscape ? 0.86 : 1), 4, dt);
 
     game.trauma = Math.max(0, game.trauma - dt * 2.1);
     if (!reduceMotion && game.trauma > 0.01) {
@@ -2575,42 +2575,24 @@ document.addEventListener('fullscreenchange', () => {
   dom.hudFullscreenBtn.title = on ? 'Выйти из полного экрана' : 'Полный экран';
 });
 
-// Виртуальный стик для сенсорных экранов
-const STICK_DEAD = 0.05;   // мёртвая зона: дрожание пальца не даёт шума
-const STICK_GAIN = 1.7;    // усиление: короткие движения дают полный отклик
-function setStickFromEvent(e) {
-  const rect = dom.touchStick.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-  let dx = (e.clientX - cx) / (rect.width / 2);
-  let dy = (e.clientY - cy) / (rect.height / 2);
-  let mag = Math.hypot(dx, dy);
-  if (mag > 1) { dx /= mag; dy /= mag; mag = 1; }
-  const norm = mag <= STICK_DEAD ? 0 : Math.min(1, (mag - STICK_DEAD) / (1 - STICK_DEAD));
-  const curve = Math.pow(norm, 0.7); // подъём кривой: быстрый отклик на малом ходе
-  touch.x = clamp(dx * curve * STICK_GAIN, -1, 1);
-  touch.y = clamp(dy * curve * STICK_GAIN, -1, 1);
-  const knob = dom.touchStick.firstElementChild;
-  if (knob) knob.style.transform = `translate(${dx * 30}px, ${dy * 30}px)`;
+// D-pad для сенсорных экранов (стрелки)
+const dpadState = { up: false, down: false, left: false, right: false };
+function updateTouchFromDpad() {
+  touch.x = (dpadState.right ? 1 : 0) - (dpadState.left ? 1 : 0);
+  touch.y = (dpadState.down ? 1 : 0) - (dpadState.up ? 1 : 0);
 }
-dom.touchStick.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  touch.stickId = e.pointerId;
-  dom.touchStick.setPointerCapture(e.pointerId);
-  setStickFromEvent(e);
+dom.touchDpad.querySelectorAll('.dpad-btn').forEach((btn) => {
+  const dir = btn.dataset.dir;
+  const press = (on) => {
+    dpadState[dir] = on;
+    btn.classList.toggle('pressed', on);
+    updateTouchFromDpad();
+  };
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.setPointerCapture(e.pointerId); press(true); });
+  btn.addEventListener('pointerup', () => press(false));
+  btn.addEventListener('pointercancel', () => press(false));
+  btn.addEventListener('lostpointercapture', () => press(false));
 });
-dom.touchStick.addEventListener('pointermove', (e) => {
-  if (touch.stickId !== e.pointerId) return;
-  e.preventDefault();
-  setStickFromEvent(e);
-});
-function releaseStick(e) {
-  if (touch.stickId !== e.pointerId) return;
-  touch.stickId = null; touch.x = 0; touch.y = 0;
-  const knob = dom.touchStick.firstElementChild;
-  if (knob) knob.style.transform = 'translate(0px, 0px)';
-}
-dom.touchStick.addEventListener('pointerup', releaseStick);
-dom.touchStick.addEventListener('pointercancel', releaseStick);
 dom.touchBoost.addEventListener('pointerdown', (e) => { e.preventDefault(); touch.boost = true; });
 dom.touchBoost.addEventListener('pointerup', () => { touch.boost = false; });
 dom.touchBoost.addEventListener('pointercancel', () => { touch.boost = false; });

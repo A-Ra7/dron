@@ -366,8 +366,16 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 @media (pointer: coarse) {
   .touch-controls { position: absolute; left: 16px; right: 16px; bottom: 128px; z-index: 8; align-items: flex-end; justify-content: space-between; pointer-events: none; }
   body.racing .touch-controls { display: flex; }
-  .touch-stick { width: 150px; height: 150px; border-radius: 50%; border: 1px solid rgba(53,240,255,.45); background: rgba(8,4,26,.45); position: relative; pointer-events: auto; touch-action: none; }
-  .touch-stick i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(53,240,255,.4); border: 1px solid var(--cyan); box-shadow: 0 0 18px rgba(53,240,255,.45); }
+  .touch-dpad { position: relative; width: 150px; height: 150px; pointer-events: auto; touch-action: none; }
+  .dpad-btn { position: absolute; width: 52px; height: 52px; display: grid; place-items: center; padding: 0; cursor: pointer;border-radius: 12px;
+    color: var(--cyan); font-size: 18px; line-height: 1; background: rgba(8,4,26,.55); border: 1px solid rgba(53,240,255,.45);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    touch-action: none; user-select: none; -webkit-user-select: none; transition: background .08s ease, color .08s ease; }
+  .dpad-up { left: 49px; top: 0; }
+  .dpad-down { left: 49px; bottom: 0; }
+  .dpad-left { left: 0; top: 49px; }
+  .dpad-right { right: 0; top: 49px; }
+  .dpad-btn.pressed { background: rgba(53,240,255,.35); color: #fff; }
   .touch-actions { display: flex; gap: 8px; pointer-events: auto; }
   .touch-actions button { width: 68px; height: 68px; border-radius: 50%; border: 1px solid rgba(255,46,151,.6); background: rgba(255,46,151,.18); color: #fff; font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: .08em; touch-action: none; }
   #touchBrake { border-color: rgba(53,240,255,.55); background: rgba(53,240,255,.12); }
@@ -375,8 +383,12 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
 /* Альбомная ориентация на телефоне: контролы в самом низу, HUD выше них */
 @media (pointer: coarse) and (orientation: landscape) {
   .touch-controls { bottom: 8px; z-index: 9; }
-  .touch-stick { width: 132px; height: 132px; }
-  .touch-stick i { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+  .touch-dpad { width: 128px; height: 128px; }
+  .dpad-btn { width: 44px; height: 44px; font-size: 15px; }
+  .dpad-up { left: 42px; }
+  .dpad-down { left: 42px; }
+  .dpad-left { top: 42px; }
+  .dpad-right { top: 42px; }
 }
 
 /* Narrow screens: stack menu columns and allow scrolling */
@@ -421,12 +433,10 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; 
   .position-wrap b { font-size: 26px; }
   #hud.world-mode .position-wrap b { font-size: 22px; }
 }
-/* Альбом на мобильном: HUD внизу, контролы (джойстик и кнопки) прямо над показателями */
+/* Альбом на мобильном: HUD внизу, контролы (стрелки и кнопки) прямо над показателями */
 @media (orientation: landscape) and (max-width: 1100px) {
   .hud-bottom { bottom: 6px; }
-  .touch-controls { bottom: 92px; z-index: 9; }
-  .touch-stick { width: 172px; height: 172px; }
-  .touch-stick i { width: 66px; height: 66px; margin: -33px 0 0 -33px; }
+  .touch-controls { bottom: 74px; z-index: 9; }
   .touch-actions button { width: 56px; height: 56px; }
 }
 @media (max-width: 700px) {
